@@ -13,6 +13,9 @@ authors = [{name = "Reham Vadhooth"}]
 keywords = ["bioinformatics", "DNA", "sequence analysis", "alignment", "FASTA"]
 dependencies = []
 
+[project.scripts]
+bioseq = "bioseq.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
 

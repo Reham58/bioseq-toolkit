@@ -4,11 +4,11 @@ A small, tested Python toolkit for DNA sequence analysis, written from first
 principles using only the standard library.
 
 Every algorithm here exists in Biopython. The point of writing them again is
-to understand them: the dynamic programming tables in `alignment.py` are
-written out rather than called, and the reading-frame logic in `find_orfs`
-handles nested start codons explicitly instead of hiding the decision.
+to understand them: the dynamic programming tables in `align.py` are written
+out rather than called, and the reading-frame logic in `find_orfs` handles
+nested start codons explicitly instead of hiding the decision.
 
-**61 tests and 7 doctests, all passing. No dependencies outside the standard library.**
+**76 tests and 7 doctests, all passing. No dependencies outside the standard library.**
 
 ## Install
 
@@ -21,24 +21,40 @@ python -m pytest tests/ -q          # run the test suite
 ## Use
 
 ```python
-from bioseq import (
-    reverse_complement, gc_content, translate, find_orfs,
-    kmer_counts, needleman_wunsch, smith_waterman, read_fasta,
+from bioseq.core import (
+    gc_content, reverse_complement, transcribe, translate,
+    count_kmers, find_orfs, DNA,
 )
+from bioseq.align import needleman_wunsch, smith_waterman
+from bioseq.io import read_fasta
 
-reverse_complement("ATGC")        # 'GCAT'
 gc_content("GGCCAATT")            # 0.5
-translate("ATGGCCTAA")            # 'MA*'
-kmer_counts("ATGATG", k=3)        # Counter({'ATG': 2, 'TGA': 1, 'GAT': 1})
+reverse_complement("ATGC")        # 'GCAT'
+translate("ATGGCCTAA")            # 'MA*'  — the stop is marked
+count_kmers("ATGATG", k=3)        # Counter({'ATG': 2, 'TGA': 1, 'GAT': 1})
+```
 
-orfs = find_orfs(sequence, min_aa=50)
-orfs[0]["protein"]                # longest first
+Or through the `DNA` class, when a sequence should carry its name with it:
+
+```python
+d = DNA("ATGGCCTAA", name="example")
+d.gc()                            # 0.444
+d.revcomp()                       # 'TTAGGCCAT'
+d.to_protein()                    # 'MA'    — residues only
+d.kmers(3)                        # Counter({'ATG': 1, 'TGG': 1, ...})
+```
+
+Alignment returns an object that also unpacks as a tuple:
+
+```python
+needleman_wunsch("ACGT", "AGT")
+# (2, 'ACGT', 'A-GT')
 
 print(needleman_wunsch("GATTACA", "GCATGCU"))
-# GATTACA
-# |  | |
-# GCATGCU
-# score=-1  identity=42.9%
+# G-ATTACA
+# | | | |
+# GCA-TGCU
+# score=0  identity=50.0%
 
 aln = smith_waterman("AAAGGGTTTAAA", "CCCGGGTTTCCC")
 aln.seq_a, aln.start_a            # ('GGGTTT', 3)
@@ -46,13 +62,50 @@ aln.seq_a, aln.start_a            # ('GGGTTT', 3)
 records = read_fasta("examples/sample.fasta")
 ```
 
+## Command line
+
+```bash
+$ python -m bioseq.cli gc ATGC
+0.5000
+
+$ python -m bioseq.cli revcomp ATGC
+GCAT
+
+$ python -m bioseq.cli translate ATGGCCTAA
+MA
+
+$ python -m bioseq.cli align ACGT AGT
+score 2
+ACGT
+A-GT
+
+$ python -m bioseq.cli fasta examples/sample.fasta
+seq1 120 bp GC 0.508
+seq2 48 bp GC 0.875
+```
+
+The `fasta` sub-command is the one worth having: it summarises every record in
+a file without writing a script, which is what makes this a tool rather than a
+wrapper. `orfs` is also available, and `--help` lists them all.
+
 ## What is in it
 
 | Module | Contents |
 |---|---|
-| `bioseq/sequence.py` | Validation, reverse complement, GC content, transcription, translation, ORF detection, k-mer counting and frequencies, and a `DNASequence` class |
-| `bioseq/alignment.py` | Needleman–Wunsch global alignment and Smith–Waterman local alignment, with an `Alignment` result object reporting score, identity and start positions |
+| `bioseq/core.py` | Validation, reverse complement, GC content, transcription, translation, ORF detection, k-mer counting and frequencies, and the `DNASequence` / `DNA` classes |
+| `bioseq/align.py` | Needleman–Wunsch global alignment and Smith–Waterman local alignment, with an `Alignment` result reporting score, identity and start positions |
 | `bioseq/io.py` | FASTA parsing as a generator, reading and writing |
+| `bioseq/cli.py` | The command line interface above |
+
+`bioseq.sequence` and `bioseq.alignment` remain as aliases for `bioseq.core`
+and `bioseq.align`, so earlier imports still resolve.
+
+## Used by
+
+The k-mer counter here is the feature baseline that
+[dna-regulatory-cnn](https://github.com/Reham58/dna-regulatory-cnn) measures
+its convolutional network against — a CNN that cannot beat counted 6-mers has
+not learned anything a lookup table could not do.
 
 ## Decisions worth noting
 
@@ -64,6 +117,10 @@ than 0.33.
 
 **A codon containing N translates to `X`.** The amino acid is unknown rather
 than absent, and silently dropping it would shift the reading frame.
+
+**`translate` marks the stop, `to_protein` does not.** A caller inspecting a
+reading frame needs to know a stop was reached, so `translate` returns `'MA*'`.
+`DNA.to_protein` is the convenience form and returns `'MA'`.
 
 **`find_orfs` skips past an ORF once found.** Nested in-frame ATG codons share
 the same stop codon, so reporting each of them would return the same ORF
@@ -81,7 +138,7 @@ traceback begins — and writing them apart makes that difference readable.
 ## Testing
 
 ```bash
-python -m pytest tests/ -q                 # 61 tests
+python -m pytest tests/ -q                 # 76 tests
 python -m pytest --doctest-modules bioseq/ # 7 doctests
 ```
 
@@ -91,12 +148,22 @@ first FASTA header) and the invariants — that reverse complement is its own
 inverse, that k-mer frequencies sum to one, that a global alignment preserves
 every residue of both inputs, and that a FASTA round trip returns what went in.
 
-## Scope
+`tests/test_plan_compat.py` additionally pins the module paths, method names
+and printed output that other repositories depend on, so renaming one of them
+fails here rather than in a notebook somewhere else.
 
-This is a learning implementation, not a replacement for Biopython. It handles
-DNA rather than RNA or protein input, uses the standard genetic code only, and
-the alignment functions use linear rather than affine gap penalties, so they
-are not appropriate for long or divergent sequences.
+## Scope and limitations
+
+Stated plainly because they are design decisions, not oversights.
+
+- DNA only. Input containing anything but A, C, G, T and N raises `ValueError`.
+- `translate` reads from position 0 and does not search for a start codon.
+- The standard genetic code only. Mitochondrial and alternative codes are not
+  implemented.
+- Needleman–Wunsch uses a linear gap penalty, not affine. Affine gaps
+  (Gotoh's algorithm) are the natural next addition.
+- Memory is O(nm), so very long sequences will not fit. Hirschberg's algorithm
+  is the linear-space alternative.
 
 ## Author
 

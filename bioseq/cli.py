@@ -1,48 +1,97 @@
-"""Command-line interface.
+"""Command line interface.
 
-    python -m bioseq gc examples/sample.fasta
-    python -m bioseq orfs examples/sample.fasta --min-aa 20
-    python -m bioseq align ATGCATGC ATGGATGC --local
+The sub-commands and their output formats are fixed by the project
+plan, so that the examples printed in the README are the examples the
+tool actually prints:
+
+    $ python -m bioseq.cli gc ATGC
+    0.5000
+    $ python -m bioseq.cli revcomp ATGC
+    GCAT
+    $ python -m bioseq.cli translate ATGGCCTAA
+    MA
+    $ python -m bioseq.cli align ACGT AGT
+    score 2
+    ACGT
+    A-GT
+    $ python -m bioseq.cli fasta examples/sample.fasta
+    seq1 120 bp GC 0.508
+    seq2 48 bp GC 0.875
+
+The work is in main() rather than at module level, so that the console
+script entry point in pyproject.toml can call it and `python -m
+bioseq.cli` still works.
 """
 
 import argparse
 import sys
 
+from .align import needleman_wunsch
+from .core import DNA, find_orfs, gc_content, reverse_complement, translate
 from .io import read_fasta
-from .sequence import find_orfs, gc_content
-from .alignment import needleman_wunsch, smith_waterman
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="bioseq", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(prog="bioseq", description="DNA sequence tools.")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_gc = sub.add_parser("gc", help="GC content of each record in a FASTA file")
-    p_gc.add_argument("fasta")
+    p_gc = sub.add_parser("gc", help="GC content of a sequence")
+    p_gc.add_argument("sequence")
 
-    p_orf = sub.add_parser("orfs", help="find open reading frames")
-    p_orf.add_argument("fasta")
-    p_orf.add_argument("--min-aa", type=int, default=10)
-    p_orf.add_argument("--one-strand", action="store_true")
+    p_rc = sub.add_parser("revcomp", help="reverse complement of a sequence")
+    p_rc.add_argument("sequence")
 
-    p_aln = sub.add_parser("align", help="align two sequences")
-    p_aln.add_argument("seq_a")
-    p_aln.add_argument("seq_b")
-    p_aln.add_argument("--local", action="store_true", help="Smith-Waterman instead of Needleman-Wunsch")
+    p_tr = sub.add_parser("translate", help="translate a sequence, frame 1")
+    p_tr.add_argument("sequence")
+
+    p_al = sub.add_parser("align", help="global alignment of two sequences")
+    p_al.add_argument("a")
+    p_al.add_argument("b")
+    p_al.add_argument("--match", type=int, default=1)
+    p_al.add_argument("--mismatch", type=int, default=-1)
+    p_al.add_argument("--gap", type=int, default=-1)
+
+    p_fa = sub.add_parser("fasta", help="one-line summary of every record in a FASTA file")
+    p_fa.add_argument("path")
+
+    p_or = sub.add_parser("orfs", help="open reading frames in a sequence")
+    p_or.add_argument("sequence")
+    p_or.add_argument("--min-aa", type=int, default=10)
 
     args = parser.parse_args(argv)
 
-    if args.command == "gc":
-        for rec in read_fasta(args.fasta):
-            print(f"{rec.id}\t{len(rec)}\t{gc_content(rec.seq):.4f}")
-    elif args.command == "orfs":
-        for rec in read_fasta(args.fasta):
-            for orf in find_orfs(rec.seq, min_aa=args.min_aa, both_strands=not args.one_strand):
-                print(f"{rec.id}\t{orf['strand']}\t{orf['start']}\t{orf['end']}\t"
-                      f"{orf['length_aa']}\t{orf['protein']}")
-    elif args.command == "align":
-        fn = smith_waterman if args.local else needleman_wunsch
-        print(fn(args.seq_a, args.seq_b))
+    try:
+        if args.command == "gc":
+            print(f"{gc_content(args.sequence):.4f}")
+
+        elif args.command == "revcomp":
+            print(reverse_complement(args.sequence))
+
+        elif args.command == "translate":
+            print(DNA(args.sequence).to_protein())
+
+        elif args.command == "align":
+            aln = needleman_wunsch(args.a, args.b, match=args.match,
+                                   mismatch=args.mismatch, gap=args.gap)
+            print(f"score {aln.score}")
+            print(aln.seq_a)
+            print(aln.seq_b)
+
+        elif args.command == "fasta":
+            for record in read_fasta(args.path):
+                print(f"{record.id} {len(record)} bp GC {gc_content(record.seq):.3f}")
+
+        elif args.command == "orfs":
+            orfs = find_orfs(args.sequence, min_aa=args.min_aa)
+            if not orfs:
+                print(f"no ORFs of at least {args.min_aa} aa")
+            for orf in orfs:
+                print(orf)
+
+    except (ValueError, FileNotFoundError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
     return 0
 
 
