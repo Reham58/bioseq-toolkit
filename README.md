@@ -167,9 +167,8 @@ Stated plainly because they are design decisions, not oversights.
 
 ## Author
 
-Reham Vadhooth — Pharm.D, MSc Genomic Medicine (Distinction, University of
-Manchester). Built while moving from statistical genetics into sequence
-modelling.
+Reham Vadhooth -Pharm.D, MSc Genomic Medicine (Distinction, University of
+Manchester).
 
 ## Licence
 
