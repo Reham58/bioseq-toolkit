@@ -53,3 +53,26 @@ def translate(seq):
             break
         protein.append(aa)
     return "".join(protein)
+
+
+
+def read_fasta(path):
+    """Read a FASTA file into {id: sequence}."""
+    records, name, chunks = {}, None, []
+    with open(path) as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith(">"):
+                if name is not None:
+                    records[name] = "".join(chunks)
+                name = line[1:].split()[0]
+                chunks = []
+            else:
+                chunks.append(line.upper())
+    if name is not None:
+        records[name] = "".join(chunks)
+    return records
+
+        
