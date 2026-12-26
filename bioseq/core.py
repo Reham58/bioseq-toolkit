@@ -29,3 +29,27 @@ def reverse_complement(seq):
 def transcribe(seq):
     """DNA to mRNA: every T becomes U."""
     return _validate(seq).replace("T", "U")
+
+
+
+CODON_TABLE = {
+    'TTT':'F','TTC':'F','TTA':'L','TTG':'L','CTT':'L','CTC':'L','CTA':'L','CTG':'L',
+    'ATT':'I','ATC':'I','ATA':'I','ATG':'M','GTT':'V','GTC':'V','GTA':'V','GTG':'V',
+    'TCT':'S','TCC':'S','TCA':'S','TCG':'S','CCT':'P','CCC':'P','CCA':'P','CCG':'P',
+    'ACT':'T','ACC':'T','ACA':'T','ACG':'T','GCT':'A','GCC':'A','GCA':'A','GCG':'A',
+    'TAT':'Y','TAC':'Y','TAA':'*','TAG':'*','CAT':'H','CAC':'H','CAA':'Q','CAG':'Q',
+    'AAT':'N','AAC':'N','AAA':'K','AAG':'K','GAT':'D','GAC':'D','GAA':'E','GAG':'E',
+    'TGT':'C','TGC':'C','TGA':'*','TGG':'W','CGT':'R','CGC':'R','CGA':'R','CGG':'R',
+    'AGT':'S','AGC':'S','AGA':'R','AGG':'R','GGT':'G','GGC':'G','GGA':'G','GGG':'G',
+}
+
+def translate(seq):
+    """DNA to protein, stopping at the first stop codon."""
+    seq = _validate(seq)
+    protein = []
+    for i in range(0, len(seq) - len(seq) % 3, 3):
+        aa = CODON_TABLE[seq[i:i+3]]
+        if aa == "*":
+            break
+        protein.append(aa)
+    return "".join(protein)
