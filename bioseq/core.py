@@ -23,3 +23,9 @@ def reverse_complement(seq):
     """The other strand, read 5' to 3' ."""
     seq = _validate(seq)
     return seq.translate(str.maketrans("ACGT", "TGCA"))[::-1]
+
+
+
+def transcribe(seq):
+    """DNA to mRNA: every T becomes U."""
+    return _validate(seq).replace("T", "U")
