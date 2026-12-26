@@ -17,3 +17,9 @@ def gc_content(seq):
         return 0.0
     return (seq.count("G") + seq.count("C")) / len(seq)
 	
+
+
+def reverse_complement(seq):
+    """The other strand, read 5' to 3' ."""
+    seq = _validate(seq)
+    return seq.translate(str.maketrans("ACGT", "TGCA"))[::-1]
