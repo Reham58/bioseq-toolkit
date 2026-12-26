@@ -18,7 +18,7 @@ Every function here exists in Biopython. The point is to understand what those f
 
 Built one piece at a time. Nothing is ticked until it is written and tested.
 
-- [ ] Core sequence functions: validation, GC content, reverse complement, transcription, translation
+- [x] Core sequence functions: validation, GC content, reverse complement, transcription, translation
 - [ ] FASTA reader
 - [ ] k-mer counting
 - [ ] Test suite
