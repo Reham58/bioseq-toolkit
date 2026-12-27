@@ -23,7 +23,9 @@ Built one piece at a time. Nothing is ticked until it is written and tested.
 - [ ] k-mer counting
 - [ ] Test suite
 - [ ] Sequence base class with DNA and Protein subclasses
+- [ ] ORF detection
 - [ ] Needleman-Wunsch global alignment
+- [ ] Smith-Waterman local alignment
 - [ ] Command line interface
 - [ ] v1.0
 
