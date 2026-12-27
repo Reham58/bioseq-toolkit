@@ -39,6 +39,14 @@ python -m pytest -v
 
 No dependencies beyond the Python standard library. pytest is needed only to run the tests.
 
+For a pinned environment matching the other projects in this series:
+
+```bash
+conda env create -f environment.yml
+conda activate bioseq-toolkit
+python -m pytest -v
+```
+
 ## Use
 
 ```python
