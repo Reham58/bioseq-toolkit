@@ -20,7 +20,7 @@ Built one piece at a time. Nothing is ticked until it is written and tested.
 
 - [x] Core sequence functions: validation, GC content, reverse complement, transcription, translation
 - [x] FASTA reader
-- [ ] k-mer counting
+- [x] k-mer counting
 - [ ] Test suite
 - [ ] Sequence base class with DNA and Protein subclasses
 - [ ] ORF detection
