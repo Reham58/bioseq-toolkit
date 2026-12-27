@@ -75,4 +75,18 @@ def read_fasta(path):
         records[name] = "".join(chunks)
     return records
 
+
+
+def count_kmers(seq, k):
+    """Every substring of length k, counted."""
+    seq = _validate(seq)
+    if k < 1:
+        raise ValueError("k must be at least 1")
+    counts = {}
+    for i in range(len(seq) - k + 1):
+        kmer = seq[i:i+k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts 
+
+
         
