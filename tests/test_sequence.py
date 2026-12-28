@@ -102,3 +102,19 @@ def test_sequences_are_hashable():
 
 def test_equal_sequences_hash_equal():
     assert hash(DNA("ACGT")) == hash(DNA("ACGT"))
+
+
+def test_base_class_repr_does_not_claim_nucleotides():
+    # the unit comes from the class, so a bare Sequence does not report "nt"
+    assert repr(Sequence("MA", name="s")) == "Sequence('s', 2 residues)"
+    assert repr(DNA("ACGT", name="d")) == "DNA('d', 4 nt)"
+    assert repr(Protein("MA", name="p")) == "Protein('p', 2 aa)"
+
+
+def test_equality_defers_to_the_other_operand():
+    # __eq__ returns NotImplemented, not False, so the reflected comparison runs
+    class Answers:
+        def __eq__(self, other):
+            return "mine"
+    assert (DNA("ACGT") == Answers()) == "mine"
+    assert (DNA("ACGT") == 7) is False

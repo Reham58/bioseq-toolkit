@@ -37,7 +37,9 @@ d.to_protein().molecular_weight()   # 220.28
 
 The point of the subclasses is that methods return the right type rather than a bare string, so they chain: `d.revcomp().to_protein()` instead of `Protein(translate(reverse_complement(d)))`. Derived objects carry a derived name, so after three operations it is still clear what the thing came from.
 
-Two choices worth stating rather than leaving to be discovered. Construction does not validate - `DNA("XYZ")` builds, and the error arrives from the core validator the moment a method needs it, which keeps the check in one place. And equality compares content, so a `DNA` and a `Protein` holding the same string are equal; the type guard exists so that comparing against an integer returns `False` instead of raising.
+Three choices worth stating rather than leaving to be discovered. Construction does not validate - `DNA("XYZ")` builds, and the error arrives from the core validator the moment a method needs it, which keeps the check in one place. Equality compares content, so a `DNA` and a `Protein` holding the same string are equal; against anything that is not a `Sequence` it returns `NotImplemented` rather than `False`, so comparing with an integer still gives `False` while a class that knows how to compare itself to one of these still gets asked. And `__hash__` is defined alongside `__eq__`, because defining `__eq__` alone sets `__hash__` to `None` and makes every instance unusable in a set or as a dict key.
+
+The unit in the representation comes from a class attribute rather than being hardcoded, so `DNA` reports `nt`, `Protein` reports `aa`, and a bare `Sequence` reports `residues` instead of claiming a peptide is nucleotides.
 
 `Protein.molecular_weight` uses free amino acid masses less one water per peptide bond. An empty protein - which is what a sequence of nothing but a stop codon translates to - returns 0.0 rather than the 18.02 the formula gives on its own, and any residue outside the twenty raises.
 
@@ -98,11 +100,11 @@ These are decisions rather than gaps.
 
 ## Tests
 
-Thirty-eight, in `tests/test_core.py` and `tests/test_sequence.py`, all passing:
+Forty, in `tests/test_core.py` and `tests/test_sequence.py`, all passing:
 
 ```bash
 python -m pytest -v
-# 38 passed in 0.04s
+# 40 passed in 0.32s
 ```
 
 `python -m pytest` rather than bare `pytest` - the `-m` form puts the working directory on the import path, which is what makes `from bioseq.core import ...` resolve.
@@ -113,7 +115,7 @@ Two cover the FASTA reader against the files in `data/`. One asserts both record
 
 Three cover bad input, and they are the reason `test_core.py` is worth opening. `gc_content("ATBX")` and `count_kmers("ACGT", 0)` must raise. So must `gc_content("AUGC")` - and that is the best test here, because `AUGC` contains no obviously wrong character and looks like a sequence. It is RNA. Without validation it returns a GC content rather than an error, and the mistake travels.
 
-Twenty-one more cover the classes: that `revcomp` returns a `DNA` rather than a string, that methods chain, that `Protein` overrides the representation to read in amino acids rather than nucleotides, that the molecular weight subtracts one water per peptide bond and none for a single residue, and that both validation paths raise.
+Twenty-three more cover the classes: that `revcomp` returns a `DNA` rather than a string, that methods chain, that `Protein` overrides the representation to read in amino acids rather than nucleotides, that the molecular weight subtracts one water per peptide bond and none for a single residue, and that both validation paths raise.
 
 ## Status
 
@@ -122,7 +124,7 @@ Nothing is ticked until it is written and run.
 - [x] Core sequence functions: validation, GC content, reverse complement, transcription, translation
 - [x] FASTA reader
 - [x] k-mer counting
-- [x] Test suite: 38 tests, `tests/test_core.py` and `tests/test_sequence.py`
+- [x] Test suite: 40 tests, `tests/test_core.py` and `tests/test_sequence.py`
 - [x] Sequence base class with DNA and Protein subclasses
 - [ ] ORF detection
 - [ ] Needleman-Wunsch global alignment

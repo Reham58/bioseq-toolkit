@@ -17,14 +17,21 @@ class Sequence:
     def __str__(self):
         return self.seq
 
+    unit = "residues"
+
     def __repr__(self):
-        return f"{self.__class__.__name__}({self.name!r}, {len(self)} nt)"
+        return f"{self.__class__.__name__}({self.name!r}, {len(self)} {self.unit})"
 
     def __eq__(self, other):
         """Equality is by content, so a DNA and a Protein holding the same
-        string compare equal. The isinstance guard is there so that comparing
-        against an integer returns False rather than raising."""
-        return isinstance(other, Sequence) and self.seq == other.seq
+        string compare equal. Anything that is not a Sequence returns
+        NotImplemented rather than False, which lets Python try the other
+        operand's __eq__ before falling back to identity - so comparing
+        against an integer still gives False, without silently blocking a
+        class that knows how to compare itself to one of these."""
+        if not isinstance(other, Sequence):
+            return NotImplemented
+        return self.seq == other.seq
 
     def __hash__(self):
         """Defining __eq__ sets __hash__ to None, which makes instances
@@ -34,6 +41,8 @@ class Sequence:
 
 
 class DNA(Sequence):
+
+    unit = "nt"
 
     def gc(self):
         return gc_content(self.seq)
@@ -53,8 +62,7 @@ class DNA(Sequence):
 
 class Protein(Sequence):
 
-    def __repr__(self):
-        return f"Protein({self.name!r}, {len(self)} aa)"
+    unit = "aa"
 
     def molecular_weight(self):
         """Average molecular weight in daltons, from free amino acid masses
