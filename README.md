@@ -75,9 +75,20 @@ These are decisions rather than gaps.
 
 ## Tests
 
-There are none yet, and the suite is the next thing I write - true on GitHub as well, since an empty directory is not something git records.
+Seventeen, in `tests/test_core.py`, all passing:
 
-What exists instead is a local script that exercises all seven functions including both error paths, which is how the outputs above were checked. It is not a substitute and it is not committed.
+```bash
+python -m pytest -v
+# 17 passed in 0.08s
+```
+
+`python -m pytest` rather than bare `pytest` - the `-m` form puts the working directory on the import path, which is what makes `from bioseq.core import ...` resolve.
+
+Twelve cover the arithmetic: known answers for each function, plus two that check a rule instead of a value. `reverse_complement` applied twice must return the original sequence, which catches a reverse that forgot to complement for every input rather than for one hand-picked string, and `gc_content("ggcc")` must equal `gc_content("GGCC")`, which tests case handling without my having to know the answer.
+
+Two cover the FASTA reader against the files in `data/`. One asserts both records come back from `two_records.fasta` at 120 and 60 bases, because dropping the final record is exactly what happens when the save after the loop is missing. The other reads the real TP53 record and asserts 2,512 bases, because FASTA wraps sequence across lines and a reader that returns only the last line returns it without complaining.
+
+Three cover bad input, and they are the reason the file is worth opening. `gc_content("ATBX")` and `count_kmers("ACGT", 0)` must raise. So must `gc_content("AUGC")` - and that is the best test here, because `AUGC` contains no obviously wrong character and looks like a sequence. It is RNA. Without validation it returns a GC content rather than an error, and the mistake travels.
 
 ## Status
 
@@ -86,7 +97,7 @@ Nothing is ticked until it is written and run.
 - [x] Core sequence functions: validation, GC content, reverse complement, transcription, translation
 - [x] FASTA reader
 - [x] k-mer counting
-- [ ] Test suite
+- [x] Test suite: 17 tests, `tests/test_core.py`
 - [ ] Sequence base class with DNA and Protein subclasses
 - [ ] ORF detection
 - [ ] Needleman-Wunsch global alignment
