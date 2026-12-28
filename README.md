@@ -39,7 +39,7 @@ The point of the subclasses is that methods return the right type rather than a 
 
 Two choices worth stating rather than leaving to be discovered. Construction does not validate - `DNA("XYZ")` builds, and the error arrives from the core validator the moment a method needs it, which keeps the check in one place. And equality compares content, so a `DNA` and a `Protein` holding the same string are equal; the type guard exists so that comparing against an integer returns `False` instead of raising.
 
-`Protein.molecular_weight` uses free amino acid masses less one water per peptide bond, and raises on any residue outside the twenty.
+`Protein.molecular_weight` uses free amino acid masses less one water per peptide bond. An empty protein - which is what a sequence of nothing but a stop codon translates to - returns 0.0 rather than the 18.02 the formula gives on its own, and any residue outside the twenty raises.
 
 ## Install
 
@@ -98,11 +98,11 @@ These are decisions rather than gaps.
 
 ## Tests
 
-Thirty-five, in `tests/test_core.py` and `tests/test_sequence.py`, all passing:
+Thirty-eight, in `tests/test_core.py` and `tests/test_sequence.py`, all passing:
 
 ```bash
 python -m pytest -v
-# 35 passed in 0.10s
+# 38 passed in 0.04s
 ```
 
 `python -m pytest` rather than bare `pytest` - the `-m` form puts the working directory on the import path, which is what makes `from bioseq.core import ...` resolve.
@@ -111,9 +111,9 @@ Twelve cover the arithmetic: known answers for each function, plus two that chec
 
 Two cover the FASTA reader against the files in `data/`. One asserts both records come back from `two_records.fasta` at 120 and 60 bases, because dropping the final record is exactly what happens when the save after the loop is missing. The other reads the real TP53 record and asserts 2,512 bases, because FASTA wraps sequence across lines and a reader that returns only the last line returns it without complaining.
 
-Eighteen more cover the classes: that `revcomp` returns a `DNA` rather than a string, that methods chain, that `Protein` overrides the representation to read in amino acids rather than nucleotides, that the molecular weight subtracts one water per peptide bond and none for a single residue, and that both validation paths raise.
+Three cover bad input, and they are the reason `test_core.py` is worth opening. `gc_content("ATBX")` and `count_kmers("ACGT", 0)` must raise. So must `gc_content("AUGC")` - and that is the best test here, because `AUGC` contains no obviously wrong character and looks like a sequence. It is RNA. Without validation it returns a GC content rather than an error, and the mistake travels.
 
-Three cover bad input, and they are the reason the file is worth opening. `gc_content("ATBX")` and `count_kmers("ACGT", 0)` must raise. So must `gc_content("AUGC")` - and that is the best test here, because `AUGC` contains no obviously wrong character and looks like a sequence. It is RNA. Without validation it returns a GC content rather than an error, and the mistake travels.
+Twenty-one more cover the classes: that `revcomp` returns a `DNA` rather than a string, that methods chain, that `Protein` overrides the representation to read in amino acids rather than nucleotides, that the molecular weight subtracts one water per peptide bond and none for a single residue, and that both validation paths raise.
 
 ## Status
 
@@ -122,7 +122,7 @@ Nothing is ticked until it is written and run.
 - [x] Core sequence functions: validation, GC content, reverse complement, transcription, translation
 - [x] FASTA reader
 - [x] k-mer counting
-- [x] Test suite: 35 tests, `tests/test_core.py` and `tests/test_sequence.py`
+- [x] Test suite: 38 tests, `tests/test_core.py` and `tests/test_sequence.py`
 - [x] Sequence base class with DNA and Protein subclasses
 - [ ] ORF detection
 - [ ] Needleman-Wunsch global alignment

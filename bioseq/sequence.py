@@ -26,6 +26,12 @@ class Sequence:
         against an integer returns False rather than raising."""
         return isinstance(other, Sequence) and self.seq == other.seq
 
+    def __hash__(self):
+        """Defining __eq__ sets __hash__ to None, which makes instances
+        unusable in sets and as dict keys. Hashing on the same value __eq__
+        compares keeps the two consistent."""
+        return hash(self.seq)
+
 
 class DNA(Sequence):
 
@@ -57,6 +63,8 @@ class Protein(Sequence):
              'Q':146.2,'G':75.1,'H':155.2,'I':131.2,'L':131.2,'K':146.2,
              'M':149.2,'F':165.2,'P':115.1,'S':105.1,'T':119.1,'W':204.2,
              'Y':181.2,'V':117.1}
+        if not self.seq:
+            return 0.0
         unknown = sorted(set(self.seq) - set(w))
         if unknown:
             raise ValueError(f"Not a protein sequence: unexpected residues {unknown}")

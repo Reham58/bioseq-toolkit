@@ -86,3 +86,19 @@ def test_invalid_dna_is_caught_when_a_method_needs_it():
     # construction is permissive; the core validator is what guards
     with pytest.raises(ValueError):
         DNA("XYZ").gc()
+
+
+def test_molecular_weight_of_an_empty_protein_is_zero():
+    # a sequence that is nothing but a stop codon translates to ""
+    assert Protein("").molecular_weight() == 0.0
+    assert DNA("TAA").to_protein().molecular_weight() == 0.0
+
+
+def test_sequences_are_hashable():
+    # defining __eq__ sets __hash__ to None unless it is defined too
+    assert len({DNA("ACGT"), DNA("ACGT")}) == 1
+    assert {DNA("ACGT"): "ok"}[DNA("ACGT")] == "ok"
+
+
+def test_equal_sequences_hash_equal():
+    assert hash(DNA("ACGT")) == hash(DNA("ACGT"))
