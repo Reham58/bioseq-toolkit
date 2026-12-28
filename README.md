@@ -8,7 +8,7 @@ It is not only an exercise. The k-mer counter is the feature baseline in [dna-re
 
 | Function | What it returns |
 | --- | --- |
-| `_validate` | the sequence, or a `ValueError` naming the characters that are not A, C, G or T |
+| `_validate` *(internal)* | the sequence, or a `ValueError` naming the characters that are not A, C, G or T. The leading underscore marks it private; it is listed because every function below calls it first and its behaviour is the package's main design decision |
 | `gc_content` | the fraction of G and C, and 0.0 for an empty sequence |
 | `reverse_complement` | the other strand, read 5' to 3' |
 | `transcribe` | DNA as mRNA |
@@ -48,7 +48,7 @@ git clone https://github.com/Reham58/bioseq-toolkit.git
 cd bioseq-toolkit
 ```
 
-For the pinned environment used across these four projects:
+For the pinned environment:
 
 ```bash
 conda env create -f environment.yml

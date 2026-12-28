@@ -16,7 +16,7 @@ def gc_content(seq):
     if not seq:
         return 0.0
     return (seq.count("G") + seq.count("C")) / len(seq)
-	
+
 
 
 def reverse_complement(seq):
@@ -86,7 +86,4 @@ def count_kmers(seq, k):
     for i in range(len(seq) - k + 1):
         kmer = seq[i:i+k]
         counts[kmer] = counts.get(kmer, 0) + 1
-    return counts 
-
-
-        
+    return counts
